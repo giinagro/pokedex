@@ -29,7 +29,7 @@ function App() {
     setPokemon(null);
 
     try {
-      const data = await getPokemon(searchTerm.trim());
+      const data = await getPokemon(searchTerm);
       setPokemon(data);
     } catch (error: unknown) {
       if (error instanceof Error) {
@@ -41,6 +41,9 @@ function App() {
       setLoading(false);
     }
   }
+
+  const officialImage =
+    pokemon?.sprites.other["official-artwork"].front_default ?? null;
 
   const heightInMeters = pokemon ? (pokemon.height / 10).toFixed(1) : null;
   const weightInKg = pokemon ? (pokemon.weight / 10).toFixed(1) : null;
@@ -58,18 +61,20 @@ function App() {
       <main className="main-content">
         <SearchBar
           searchTerm={searchTerm}
+          isLoading={loading}
           onSearchTermChange={setSearchTerm}
           onSearch={handleSearch}
         />
 
         {loading && (
-          <div className="message">
-            Carregando Pokémon...
+          <div className="message loading-box" role="status">
+            <div className="spinner" />
+            <span>Carregando Pokémon...</span>
           </div>
         )}
 
         {error && (
-          <div className="error-message">
+          <div className="error-message" role="alert">
             {error}
           </div>
         )}
@@ -77,13 +82,11 @@ function App() {
         {pokemon && (
           <section className="pokemon-card">
             <div className="pokemon-image">
-              <img
-                src={
-                  pokemon.sprites.other["official-artwork"].front_default ??
-                  undefined
-                }
-                alt={pokemon.name}
-              />
+              {officialImage ? (
+                <img src={officialImage} alt={pokemon.name} />
+              ) : (
+                <span>Sem foto</span>
+              )}
             </div>
 
             <h2>{pokemon.name.toUpperCase()}</h2>
