@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import Header from "./components/Header";
 import SearchBar from "./components/SearchBar";
 import { getPokemon } from "./services/pokemonService";
@@ -11,14 +11,37 @@ const STAT_LABELS: Record<string, string> = {
   defense: "Defesa",
 };
 
+const TYPE_COLORS: Record<string, string> = {
+  normal: "#9ca3af",
+  fire: "#ef4444",
+  water: "#3b82f6",
+  electric: "#eab308",
+  grass: "#22c55e",
+  ice: "#06b6d4",
+  fighting: "#c2410c",
+  poison: "#a855f7",
+  ground: "#d97706",
+  flying: "#6366f1",
+  psychic: "#ec4899",
+  bug: "#84cc16",
+  rock: "#78716c",
+  ghost: "#6b21a8",
+  dragon: "#4f46e5",
+  dark: "#374151",
+  steel: "#64748b",
+  fairy: "#f472b6",
+};
+
 function App() {
   const [searchTerm, setSearchTerm] = useState("");
   const [pokemon, setPokemon] = useState<Pokemon | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  async function handleSearch() {
-    if (!searchTerm.trim()) {
+  async function executeSearch(query: string) {
+    const trimmedQuery = query.trim();
+
+    if (!trimmedQuery) {
       setError("Digite o nome ou número de um Pokémon.");
       setPokemon(null);
       return;
@@ -29,8 +52,9 @@ function App() {
     setPokemon(null);
 
     try {
-      const data = await getPokemon(searchTerm);
+      const data = await getPokemon(trimmedQuery);
       setPokemon(data);
+      setSearchTerm(data.name);
     } catch (error: unknown) {
       if (error instanceof Error) {
         setError(error.message);
@@ -40,6 +64,20 @@ function App() {
     } finally {
       setLoading(false);
     }
+  }
+
+  function handleSearch() {
+    executeSearch(searchTerm);
+  }
+
+  function handlePreviousPokemon() {
+    if (!pokemon || pokemon.id <= 1 || loading) return;
+    executeSearch(String(pokemon.id - 1));
+  }
+
+  function handleNextPokemon() {
+    if (!pokemon || loading) return;
+    executeSearch(String(pokemon.id + 1));
   }
 
   const officialImage =
@@ -53,6 +91,13 @@ function App() {
         ["hp", "attack", "defense"].includes(item.stat.name)
       )
     : [];
+
+  const mainType = pokemon?.types[0]?.type.name ?? "normal";
+  const typeColor = TYPE_COLORS[mainType] ?? "#e63946";
+
+  const cardStyle = {
+    "--type-color": typeColor,
+  } as CSSProperties;
 
   return (
     <div className="app">
@@ -80,7 +125,7 @@ function App() {
         )}
 
         {pokemon && (
-          <section className="pokemon-card">
+          <section className="pokemon-card" style={cardStyle}>
             <div className="pokemon-image">
               {officialImage ? (
                 <img src={officialImage} alt={pokemon.name} />
@@ -144,6 +189,26 @@ function App() {
                   );
                 })}
               </div>
+            </div>
+
+            <div className="pokemon-navigation">
+              <button
+                type="button"
+                className="nav-button"
+                onClick={handlePreviousPokemon}
+                disabled={pokemon.id <= 1 || loading}
+              >
+                ← Anterior
+              </button>
+
+              <button
+                type="button"
+                className="nav-button"
+                onClick={handleNextPokemon}
+                disabled={loading}
+              >
+                Próximo →
+              </button>
             </div>
           </section>
         )}
