@@ -1,7 +1,11 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import Header from "./components/Header";
 import SearchBar from "./components/SearchBar";
-import { getPokemon } from "./services/pokemonService";
+import {
+  getPokemon,
+  getPokemonList,
+  type PokemonListItem,
+} from "./services/pokemonService";
 import type { Pokemon } from "./types/pokemon";
 import "./App.css";
 
@@ -34,6 +38,28 @@ const TYPE_COLORS: Record<string, string> = {
   fairy: "#f472b6",
 };
 
+const POKEMON_TYPES = [
+  "all",
+  "normal",
+  "fire",
+  "water",
+  "electric",
+  "grass",
+  "ice",
+  "fighting",
+  "poison",
+  "ground",
+  "flying",
+  "psychic",
+  "bug",
+  "rock",
+  "ghost",
+  "dragon",
+  "dark",
+  "steel",
+  "fairy",
+];
+
 function loadInitialFavorites(): Pokemon[] {
   try {
     const saved = localStorage.getItem(FAVORITES_STORAGE_KEY);
@@ -53,6 +79,11 @@ function App() {
   const [isShiny, setIsShiny] = useState(false);
   const [favorites, setFavorites] = useState<Pokemon[]>(loadInitialFavorites);
 
+  const [selectedType, setSelectedType] = useState("all");
+  const [pokemonList, setPokemonList] = useState<PokemonListItem[]>([]);
+  const [listLoading, setListLoading] = useState(false);
+  const [listError, setListError] = useState("");
+
   useEffect(() => {
     try {
       localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
@@ -60,6 +91,40 @@ function App() {
       // Ignora caso o armazenamento do navegador esteja bloqueado
     }
   }, [favorites]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadList() {
+      setListLoading(true);
+      setListError("");
+
+      try {
+        const items = await getPokemonList(selectedType, 24);
+        if (active) {
+          setPokemonList(items);
+        }
+      } catch (err: unknown) {
+        if (active) {
+          setListError(
+            err instanceof Error
+              ? err.message
+              : "Erro ao carregar a lista de Pokémon."
+          );
+        }
+      } finally {
+        if (active) {
+          setListLoading(false);
+        }
+      }
+    }
+
+    loadList();
+
+    return () => {
+      active = false;
+    };
+  }, [selectedType]);
 
   async function executeSearch(query: string) {
     const trimmedQuery = query.trim();
@@ -79,6 +144,7 @@ function App() {
       const data = await getPokemon(trimmedQuery);
       setPokemon(data);
       setSearchTerm(data.name);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (error: unknown) {
       if (error instanceof Error) {
         setError(error.message);
@@ -297,7 +363,7 @@ function App() {
 
             <p>
               Digite um nome ou número para descobrir
-              todas as informações do seu Pokémon favorito.
+              todas as informações do seu Pokémon favorito, ou clique em um item da lista abaixo.
             </p>
           </section>
         )}
@@ -339,6 +405,62 @@ function App() {
             </div>
           </section>
         )}
+
+        <section className="catalog-section">
+          <div className="catalog-header">
+            <h3>Explorar por Tipo</h3>
+            <div className="type-filters">
+              {POKEMON_TYPES.map((typeName) => {
+                const isSelected = selectedType === typeName;
+                const badgeColor =
+                  typeName === "all"
+                    ? "#e63946"
+                    : TYPE_COLORS[typeName] ?? "#6b7280";
+
+                const filterStyle = {
+                  "--filter-color": badgeColor,
+                } as CSSProperties;
+
+                return (
+                  <button
+                    key={typeName}
+                    type="button"
+                    style={filterStyle}
+                    className={`type-filter-btn ${isSelected ? "selected" : ""}`}
+                    onClick={() => setSelectedType(typeName)}
+                  >
+                    {typeName === "all" ? "Todos" : typeName}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {listLoading && (
+            <p className="catalog-status">Carregando lista...</p>
+          )}
+
+          {listError && (
+            <p className="catalog-error">{listError}</p>
+          )}
+
+          {!listLoading && !listError && (
+            <div className="pokemon-grid">
+              {pokemonList.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="pokemon-mini-card"
+                  onClick={() => executeSearch(String(item.id))}
+                >
+                  <img src={item.image} alt={item.name} loading="lazy" />
+                  <span className="mini-id">#{item.id}</span>
+                  <strong className="mini-name">{item.name}</strong>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
       </main>
     </div>
   );
