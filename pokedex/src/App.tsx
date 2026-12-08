@@ -1,9 +1,11 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import Header from "./components/Header";
 import SearchBar from "./components/SearchBar";
 import { getPokemon } from "./services/pokemonService";
 import type { Pokemon } from "./types/pokemon";
 import "./App.css";
+
+const FAVORITES_STORAGE_KEY = "pokedex_favorites";
 
 const STAT_LABELS: Record<string, string> = {
   hp: "HP",
@@ -32,11 +34,32 @@ const TYPE_COLORS: Record<string, string> = {
   fairy: "#f472b6",
 };
 
+function loadInitialFavorites(): Pokemon[] {
+  try {
+    const saved = localStorage.getItem(FAVORITES_STORAGE_KEY);
+    if (!saved) return [];
+    const parsed: unknown = JSON.parse(saved);
+    return Array.isArray(parsed) ? (parsed as Pokemon[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 function App() {
   const [searchTerm, setSearchTerm] = useState("");
   const [pokemon, setPokemon] = useState<Pokemon | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [isShiny, setIsShiny] = useState(false);
+  const [favorites, setFavorites] = useState<Pokemon[]>(loadInitialFavorites);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
+    } catch {
+      // Ignora caso o armazenamento do navegador esteja bloqueado
+    }
+  }, [favorites]);
 
   async function executeSearch(query: string) {
     const trimmedQuery = query.trim();
@@ -50,6 +73,7 @@ function App() {
     setLoading(true);
     setError("");
     setPokemon(null);
+    setIsShiny(false);
 
     try {
       const data = await getPokemon(trimmedQuery);
@@ -80,8 +104,35 @@ function App() {
     executeSearch(String(pokemon.id + 1));
   }
 
-  const officialImage =
+  const isFavorite = pokemon
+    ? favorites.some((fav) => fav.id === pokemon.id)
+    : false;
+
+  function handleToggleFavorite() {
+    if (!pokemon) return;
+
+    setFavorites((prev) => {
+      const exists = prev.some((item) => item.id === pokemon.id);
+      if (exists) {
+        return prev.filter((item) => item.id !== pokemon.id);
+      }
+      return [...prev, pokemon];
+    });
+  }
+
+  function handleRemoveFavorite(id: number) {
+    setFavorites((prev) => prev.filter((item) => item.id !== id));
+  }
+
+  const normalImage =
     pokemon?.sprites.other["official-artwork"].front_default ?? null;
+
+  const shinyImage =
+    pokemon?.sprites.other["official-artwork"].front_shiny ??
+    pokemon?.sprites.front_shiny ??
+    null;
+
+  const activeImage = isShiny ? shinyImage ?? normalImage : normalImage;
 
   const heightInMeters = pokemon ? (pokemon.height / 10).toFixed(1) : null;
   const weightInKg = pokemon ? (pokemon.weight / 10).toFixed(1) : null;
@@ -126,9 +177,32 @@ function App() {
 
         {pokemon && (
           <section className="pokemon-card" style={cardStyle}>
+            <div className="card-top-actions">
+              {shinyImage && (
+                <button
+                  type="button"
+                  className={`action-btn ${isShiny ? "active" : ""}`}
+                  onClick={() => setIsShiny((prev) => !prev)}
+                >
+                  {isShiny ? "Ver Normal" : "Ver Shiny ✨"}
+                </button>
+              )}
+
+              <button
+                type="button"
+                className={`action-btn favorite-btn ${isFavorite ? "favorited" : ""}`}
+                onClick={handleToggleFavorite}
+              >
+                {isFavorite ? "★ Favoritado" : "☆ Favoritar"}
+              </button>
+            </div>
+
             <div className="pokemon-image">
-              {officialImage ? (
-                <img src={officialImage} alt={pokemon.name} />
+              {activeImage ? (
+                <img
+                  src={activeImage}
+                  alt={`${pokemon.name}${isShiny ? " shiny" : ""}`}
+                />
               ) : (
                 <span>Sem foto</span>
               )}
@@ -225,6 +299,44 @@ function App() {
               Digite um nome ou número para descobrir
               todas as informações do seu Pokémon favorito.
             </p>
+          </section>
+        )}
+
+        {favorites.length > 0 && (
+          <section className="favorites-section">
+            <h3>Favoritos ({favorites.length})</h3>
+
+            <div className="favorites-grid">
+              {favorites.map((fav) => {
+                const favImage =
+                  fav.sprites.other["official-artwork"].front_default ??
+                  fav.sprites.front_default;
+
+                return (
+                  <div className="favorite-item" key={fav.id}>
+                    <button
+                      type="button"
+                      className="favorite-select"
+                      onClick={() => executeSearch(String(fav.id))}
+                    >
+                      {favImage && <img src={favImage} alt={fav.name} />}
+                      <span>
+                        #{fav.id} {fav.name}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="favorite-remove"
+                      onClick={() => handleRemoveFavorite(fav.id)}
+                      aria-label={`Remover ${fav.name} dos favoritos`}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
           </section>
         )}
       </main>

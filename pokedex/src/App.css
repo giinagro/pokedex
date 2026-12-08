@@ -386,3 +386,104 @@
     width: 100%;
   }
 }
+
+/* BOTÕES SHINY E FAVORITAR */
+.card-top-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.action-btn {
+  padding: 8px 16px;
+  border: 1px solid #d1d5db;
+  background-color: #f9fafb;
+  color: #252525;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.action-btn:hover {
+  background-color: #f3f4f6;
+}
+
+.action-btn.active {
+  background-color: #fef3c7;
+  border-color: #f59e0b;
+  color: #92400e;
+}
+
+.favorite-btn.favorited {
+  background-color: #fff1f2;
+  border-color: #e63946;
+  color: #c92d39;
+}
+
+/* FAVORITOS (LOCALSTORAGE) */
+.favorites-section {
+  margin-top: 32px;
+  background-color: white;
+  border-radius: 15px;
+  padding: 24px 20px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
+}
+
+.favorites-section h3 {
+  font-size: 16px;
+  margin-bottom: 16px;
+  color: #252525;
+}
+
+.favorites-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.favorite-item {
+  display: inline-flex;
+  align-items: center;
+  background-color: #f4f5f9;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.favorite-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+  color: #252525;
+  text-transform: capitalize;
+}
+
+.favorite-select img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.favorite-remove {
+  padding: 8px 10px;
+  background: transparent;
+  border: none;
+  border-left: 1px solid #e2e5ec;
+  color: #666;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.favorite-remove:hover {
+  background-color: #ffe8ea;
+  color: #c92d39;
+}
